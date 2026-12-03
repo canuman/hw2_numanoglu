@@ -1,0 +1,97 @@
+---
+title: "Analysis of stickleback gut RNA-seq data."
+author: "Cagla Numanoglu"
+format: html
+---
+
+```{r}
+#| include: false
+library(tidyverse)
+stickle <- read_tsv("data/Stickle_RNAseq.tsv") |>
+  rename(Geno_Micro = "Geno&Micro")
+```
+
+## Analysis
+
+`r ncol(stickle) - 4` genes were measured in `r nrow(stickle)` fish using RNA-Seq. Gene counts as well as the genotype and microbiota group of each sample were reported. The mean and variance of every one of these `r ncol(stickle) - 4` genes were computed and formatted in a table. Mean is calculated using the equation $\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i$. Variance is calculated using the equation $s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2$.
+
+```{r}
+#| include: false
+# Reshaping dataset to a long format
+stickle_long <- stickle |>
+  pivot_longer(starts_with("Gene"), names_to = "gene", values_to = "count")
+
+# Computing the mean and variance of all genes and writing to a table
+dispersion_summary <- stickle_long |>
+  group_by(gene) |>
+  summarize(mean_count = mean(count), var_count = var(count), .groups = "drop")
+```
+
+```{r}
+#| include: false
+#Identifying four genes of interest: the two with the most variance and the two with the least
+max_var <- dispersion_summary |>
+  slice_max(order_by = var_count, n = 2)
+min_var <- dispersion_summary |>  
+  slice_min(order_by = var_count, n = 2)
+# Putting all four genes of interest in a vector to use later
+genes_of_interest <- c(max_var$gene, min_var$gene)
+```
+
+A mean-variance plot was graphed with a line denoting variance = mean.
+
+```{r}
+#| include: false
+# Making Figure 2 - a mean-variance plot of all 600 genes, on log scales, with the variance = mean line
+mean_variance_plot <- ggplot(dispersion_summary, aes(x = mean_count, y = var_count)) + 
+  geom_point(alpha = 0.6) + 
+  geom_abline(intercept = 0, slope = 1) + 
+  scale_x_log10() + scale_y_log10() + 
+  labs(x = "Mean (log10)",
+    y = "Variance (log10",
+    title = "Stickleback Gut RNA-Seq Mean-Variance Relationship",
+    subtitle = "Line indicating variance = mean")
+```
+
+```{r}
+#| label: fig-mean-var
+#| fig-cap: "Mean-variance plot showing the relationship across all measured stickleback genes."
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+mean_variance_plot
+```
+
+Four genes were selected as genes of interest based on their variance, with the first two having the heighest variance and the latter two having the lowest variance. These genes were identified as `r genes_of_interest`. A faceted violin + points panel was generated for these genes of interest.
+
+```{r}
+#| include: false
+violin_plus_points <- stickle_long |>
+  filter(gene %in% genes_of_interest) |>
+  ggplot(aes(Genotype, count, fill = Microbiota)) +
+  geom_violin(alpha = 0.4, position = position_dodge(0.8)) + 
+  geom_point(aes(color = Microbiota), alpha = 0.6, size = 1.2,
+    position = position_jitterdodge(jitter.width = 0.08, dodge.width = 0.8)) +
+  scale_fill_viridis_d(end = 0.7) + scale_color_viridis_d(end = 0.7) + 
+  facet_wrap(~ gene, scales = "free_y") + 
+  labs(x = "Host genotype", 
+    y = "Read count",
+    title = "Stickleback Gut RNA-Seq for Genes of Interest",
+    subtitle = "Each point is one fish, violins show full distribution") + 
+  theme_minimal(base_size = 14) + theme(legend.position = "top")
+```
+
+```{r}
+#| label: fig-violin-points
+#| fig-cap: "Faceted violin-plus-points panel of the four identified genes of interest."
+#| fig-width: 8
+#| fig-height: 6
+#| echo: false
+
+violin_plus_points
+```
+
+## Methods
+
+Analysis was run on Positron with R 4.6.1. Dataset was sourced from https://wcresko.github.io/BioE_Comp_Tools_Fa2026/Data_Folder/Stickle_RNAseq.tsv. GitHub repository for this project is available at .

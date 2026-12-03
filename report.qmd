@@ -94,4 +94,4 @@ violin_plus_points
 
 ## Methods
 
-Analysis was run on Positron with R 4.6.1. Dataset was sourced from https://wcresko.github.io/BioE_Comp_Tools_Fa2026/Data_Folder/Stickle_RNAseq.tsv. GitHub repository for this project is available at .
+Analysis was run on Positron with R 4.6.1. Dataset was sourced from https://wcresko.github.io/BioE_Comp_Tools_Fa2026/Data_Folder/Stickle_RNAseq.tsv. GitHub repository for this project is available at https://github.com/canuman/hw2_numanoglu.git.
